@@ -1,6 +1,6 @@
 {
-  "name": "海況予報",
-  "short_name": "海況予報",
+  "name": "ツレルンNAVI 海況・釣り予報",
+  "short_name": "ツレルンNAVI",
   "description": "茨城の海岸と、地図や現在地で選んだ場所の天気・風・波・潮汐・水温と釣り期待度",
   "lang": "ja",
   "start_url": "./",
