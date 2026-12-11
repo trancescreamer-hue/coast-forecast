@@ -63,7 +63,11 @@ button:focus-visible,input:focus-visible{outline:3px solid #1b56d6;outline-offse
 .err{display:none;background:#fde8e8;border:2px solid #d62828;color:#9b1c1c;border-radius:12px;padding:12px;margin:0 12px 10px;font-size:14px}
 #out{padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
 #out .fc{border-radius:14px;overflow:hidden}
-#out .l{color:#3d4d66;font-weight:bold;font-size:11px;text-align:left}
+#out .l{color:#3d4d66;font-weight:bold;font-size:10px;text-align:left;white-space:normal;line-height:1.2;width:46px;padding:4px 3px!important;overflow-wrap:anywhere}
+/* 狭い画面・文字を大きくした端末でも、表の見出しが枠からはみ出さないように */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#out table[cellpadding="5"] td{padding-left:1px;padding-right:1px}
+@media (max-width:380px){#out table[cellpadding="5"]{font-size:11px!important}}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:#1a2433;color:#fff;padding:10px 16px;border-radius:22px;font-size:14px;display:none;z-index:2000}
 </style>
 </head>

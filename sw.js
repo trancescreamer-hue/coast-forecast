@@ -1,5 +1,5 @@
 /* アプリの画面部分だけを端末に保存して、起動を速くする。予報データは毎回最新を取りに行く */
-const CACHE = "coast-forecast-v1";
+const CACHE = "coast-forecast-v2";
 const SHELL = ["./", "index.html", "app.js", "forecast.js", "lookup.js", "stations.js", "manifest.webmanifest", "icon-192.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
