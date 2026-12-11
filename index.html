@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>海況予報</title>
+<meta name="description" content="茨城の海岸と、地図や現在地で選んだ場所の天気・風・波・潮汐・水温と釣り期待度（ツレルン）の予報">
+<meta name="theme-color" content="#0b2a5b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* VOICE: 釣り人の道具。早く、迷わず、片手で
+   IDEA: 港の潮見表・釣具店の手書きボード。濃紺に黄色の札
+   PICTURE: 予報カードそのもの（メールと同じ見た目）が主役
+   COLOUR and TYPE: 濃紺 #0b2a5b／黄 #f5d547／海の青 #1b56d6、日本語ゴシック
+   LAYOUT: 上に場所と日付の札、下に予報。スマホ1列 */
+:root{--navy:#0b2a5b;--navy2:#1b3b8c;--blue:#1b56d6;--yellow:#f5d547;--bg:#eef3f8;--ink:#1a2433;--sub:#5b6b85;--line:#d5dfeb}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+.top{background:var(--navy);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px 12px;position:sticky;top:0;z-index:1000;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.top-row{display:flex;align-items:center;gap:10px;max-width:560px;margin:0 auto}
+.brand{font-weight:800;font-size:18px;flex:1}
+.brand small{display:block;color:var(--yellow);font-size:10px;letter-spacing:.2em;font-weight:700}
+.reload{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:22px;height:40px;padding:0 14px;cursor:pointer}
+.wrap{max-width:560px;margin:0 auto;padding:12px 12px 0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.h{font-size:13px;font-weight:700;color:var(--navy);margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
+.h button{background:none;border:0;color:var(--blue);font-size:13px;cursor:pointer;padding:6px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--line);background:#f6f9fc;color:var(--ink);font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip .x{display:none;color:#d62828;font-weight:800}
+.editing .chip.saved .x{display:inline}
+.chip.day{flex-direction:column;justify-content:center;gap:0;line-height:1.15;min-width:64px}
+.chip.day small{font-size:11px;font-weight:500;opacity:.8}
+.actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.act{min-height:48px;white-space:nowrap;border-radius:12px;border:0;background:var(--yellow);color:#000;font-weight:700;font-size:14px;cursor:pointer}
+.act.alt{background:#e8eef7;color:var(--navy)}
+button:focus-visible,input:focus-visible{outline:3px solid #1b56d6;outline-offset:2px}
+#map{height:min(55vh,420px);border-radius:12px;margin-top:10px;display:none}
+.mapnote{font-size:13px;color:var(--sub);margin-top:6px;display:none}
+.paste{display:none;margin-top:10px;gap:8px}
+.paste input{flex:1;height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px}
+.found{display:none;margin-top:10px;background:#fff8dc;border:1.5px solid #e9cf63;border-radius:12px;padding:12px}
+.found dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:4px 8px;margin:0 0 10px;font-size:14px}
+.found dt{color:var(--sub)}
+.found dd{margin:0;font-weight:600}
+.found label{font-size:13px;color:var(--sub)}
+.found input[type=text]{width:100%;height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;margin:4px 0 10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.seg button{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-weight:600;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--navy2);color:#fff;border-color:var(--navy2)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.status{display:none;text-align:center;padding:28px 12px;color:var(--sub);font-size:15px}
+.status .bar{height:6px;border-radius:3px;background:#dbe5f1;overflow:hidden;max-width:260px;margin:12px auto 0}
+.status .bar i{display:block;height:100%;width:30%;background:var(--blue);border-radius:3px;animation:slide 1.2s ease-in-out infinite}
+@keyframes slide{0%{margin-left:-30%}100%{margin-left:100%}}
+@media (prefers-reduced-motion:reduce){.status .bar i{animation:none;width:100%}}
+.err{display:none;background:#fde8e8;border:2px solid #d62828;color:#9b1c1c;border-radius:12px;padding:12px;margin:0 12px 10px;font-size:14px}
+#out{padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
+#out .fc{border-radius:14px;overflow:hidden}
+#out .l{color:#3d4d66;font-weight:bold;font-size:11px;text-align:left}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:#1a2433;color:#fff;padding:10px 16px;border-radius:22px;font-size:14px;display:none;z-index:2000}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-row">
+  <div class="brand"><small>COAST FORECAST</small>海況予報</div>
+  <button class="reload" id="reload" type="button" aria-label="最新の予報に更新">↻ 更新</button>
+</div></header>
+
+<main class="wrap">
+  <section class="panel" id="placePanel">
+    <div class="h">場所 <button type="button" id="editBtn" hidden>登録を整理</button></div>
+    <div class="chips" id="places" role="group" aria-label="場所"></div>
+    <div class="actions">
+      <button class="act" type="button" id="gpsBtn">📍 現在地</button>
+      <button class="act alt" type="button" id="mapBtn">🗺 地図</button>
+      <button class="act alt" type="button" id="pasteBtn">📋 座標</button>
+    </div>
+    <div id="map"></div>
+    <div class="mapnote" id="mapNote">海岸や港をタップしてください。</div>
+    <div class="paste" id="paste">
+      <input id="pasteIn" type="text" inputmode="text" placeholder="例：36.31, 140.58" aria-label="座標またはGoogleマップのリンク">
+      <button class="act" type="button" id="pasteGo" style="min-width:5em">調べる</button>
+    </div>
+    <div class="found" id="found">
+      <dl id="foundDl"></dl>
+      <label for="spotName">名前</label>
+      <input type="text" id="spotName" maxlength="20">
+      <div class="seg" role="group" aria-label="種類">
+        <button type="button" id="kindBeach" aria-pressed="true">🏖 海岸・磯</button>
+        <button type="button" id="kindHarbor" aria-pressed="false">⚓ 港内</button>
+      </div>
+      <div class="two">
+        <button class="act" type="button" id="saveGo">登録して表示</button>
+        <button class="act alt" type="button" id="onceGo">今回だけ表示</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="h">日付</div>
+    <div class="chips" id="days" role="group" aria-label="日付"></div>
+  </section>
+</main>
+
+<div class="err" id="err" role="alert"></div>
+<div class="status" id="status" aria-live="polite"><span id="statusTxt">予報を作っています</span><div class="bar"><i></i></div></div>
+<div id="out"></div>
+<div class="toast" id="toast"></div>
+
+<script src="stations.js"></script>
+<script src="forecast.js"></script>
+<script src="lookup.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

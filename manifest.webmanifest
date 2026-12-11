@@ -1,0 +1,16 @@
+{
+  "name": "海況予報",
+  "short_name": "海況予報",
+  "description": "茨城の海岸と、地図や現在地で選んだ場所の天気・風・波・潮汐・水温と釣り期待度",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef3f8",
+  "theme_color": "#0b2a5b",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
